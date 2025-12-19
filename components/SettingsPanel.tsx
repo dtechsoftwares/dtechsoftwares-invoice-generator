@@ -1,7 +1,8 @@
+
 import React from 'react';
 import { CompanySettings, Currency, User, UserRole } from '../types';
 import { UserManagement } from './UserManagement';
-import { LockIcon } from './Icons';
+import { LockIcon, TrashIcon, SparklesIcon, UserIcon } from './Icons';
 import { THEME_COLORS } from '../constants';
 
 interface SettingsPanelProps {
@@ -19,13 +20,17 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onUpdate
 
     onUpdate({
       ...settings,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: type === 'checkbox' ? checked : (type === 'number' ? (parseFloat(value) || 0) : value)
     });
   };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        alert("Logo file is too large. Please use an image under 2MB.");
+        return;
+      }
       const reader = new FileReader();
       reader.onloadend = () => {
         onUpdate({ ...settings, logoUrl: reader.result as string });
@@ -50,172 +55,164 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onUpdate
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-8">
+    <div className="space-y-8 pb-10">
       
-      {/* App Theme Section */}
-      <div>
-        <div className="flex justify-between items-center mb-1">
-            <h2 className="text-xl font-bold text-gray-800">App Interface</h2>
-        </div>
-        <p className="text-sm text-gray-500 mb-6">Customize the look and feel of the application.</p>
-        
-        <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">Color Theme</label>
-            <div className="flex flex-wrap gap-4">
-                {Object.keys(THEME_COLORS).map((colorName) => (
-                    <button
-                        key={colorName}
-                        onClick={() => onUpdate({ ...settings, uiColor: colorName })}
-                        className={`group relative w-10 h-10 rounded-full flex items-center justify-center transition-all ${settings.uiColor === colorName ? 'ring-2 ring-offset-2 ring-gray-400 scale-110' : 'hover:scale-105'}`}
-                        style={{ backgroundColor: THEME_COLORS[colorName][500] }}
-                        title={colorName}
-                    >
-                        {settings.uiColor === colorName && (
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" viewBox="0 0 20 20" fill="currentColor">
-                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                            </svg>
-                        )}
-                    </button>
-                ))}
+      {/* 1. Interface / Theme */}
+      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 overflow-hidden">
+        <div className="flex items-center gap-3 mb-6">
+            <div className="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center text-primary-600">
+                <SparklesIcon className="w-5 h-5" />
+            </div>
+            <div>
+                <h3 className="text-lg font-black text-gray-900 leading-none tracking-tight uppercase text-xs">Application Theme</h3>
+                <p className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Workspace Color palette</p>
             </div>
         </div>
-      </div>
+        
+        <div className="grid grid-cols-1 gap-6">
+            <div>
+                <div className="flex flex-wrap gap-4">
+                    {Object.keys(THEME_COLORS).map((colorName) => (
+                        <button
+                            key={colorName}
+                            onClick={() => onUpdate({ ...settings, uiColor: colorName })}
+                            className={`group relative w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${settings.uiColor === colorName ? 'ring-4 ring-offset-2 ring-primary-200 scale-110 shadow-lg' : 'hover:scale-105 opacity-60 hover:opacity-100'}`}
+                            style={{ backgroundColor: THEME_COLORS[colorName][500] }}
+                            title={colorName}
+                        >
+                            {settings.uiColor === colorName && (
+                                <div className="bg-white/30 p-1.5 rounded-full backdrop-blur-sm">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                    </svg>
+                                </div>
+                            )}
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </div>
+      </section>
 
-      <hr className="border-gray-100" />
-
-      {/* Company Branding Section */}
-      <div className={`relative ${!isAdmin ? 'opacity-75' : ''}`}>
+      {/* 2. Global Branding (Admin Only) */}
+      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 relative">
         {!isAdmin && (
-            <div className="absolute -top-2 -right-2 z-10 bg-gray-100 text-gray-500 px-2 py-1 rounded text-xs font-medium flex items-center gap-1 border border-gray-200">
-                <LockIcon className="w-3 h-3" /> Admin Only
+            <div className="absolute inset-0 z-20 bg-white/60 backdrop-blur-[1px] flex items-center justify-center rounded-2xl cursor-not-allowed">
+                <div className="bg-gray-900 text-white px-5 py-2.5 rounded-xl flex items-center gap-3 shadow-2xl scale-90">
+                    <LockIcon className="w-4 h-4 text-primary-400" />
+                    <span className="text-[10px] font-black uppercase tracking-[0.2em]">Manager Access Only</span>
+                </div>
             </div>
         )}
-        <h2 className="text-xl font-bold text-gray-800 mb-1">Company Branding</h2>
-        <p className="text-sm text-gray-500 mb-6">Configure your company details and visual identity.</p>
         
-        <div className={`space-y-4 ${!isAdmin ? 'pointer-events-none grayscale-[0.1]' : ''}`}>
-           {/* Logo */}
-           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Company Logo</label>
-            <div className="flex items-center gap-4">
-              {settings.logoUrl && (
-                <div className="h-16 w-16 border rounded-lg p-1 bg-gray-50 flex items-center justify-center">
+        <div className="flex items-center gap-3 mb-8">
+            <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600">
+                <UserIcon className="w-5 h-5" />
+            </div>
+            <div>
+                <h3 className="text-lg font-black text-gray-900 leading-none tracking-tight uppercase text-xs">Global Branding</h3>
+                <p className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Company Identity Defaults</p>
+            </div>
+        </div>
+        
+        <div className="space-y-6">
+           <div className="p-5 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Official Business Logo</label>
+            <div className="flex items-center gap-6">
+              <div className="h-24 w-24 bg-white border border-gray-100 rounded-2xl p-3 shadow-sm flex items-center justify-center overflow-hidden">
+                {settings.logoUrl ? (
                   <img src={settings.logoUrl} alt="Logo" className="max-h-full max-w-full object-contain" />
-                </div>
-              )}
-              <label className={`cursor-pointer bg-white px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 ${!isAdmin ? 'cursor-not-allowed' : ''}`}>
-                Upload Logo
-                <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} disabled={!isAdmin} />
-              </label>
-              {settings.logoUrl && isAdmin && (
-                <button 
-                  onClick={() => onUpdate({...settings, logoUrl: null})}
-                  className="text-sm text-red-600 hover:text-red-700"
-                >
-                  Remove
-                </button>
-              )}
+                ) : (
+                  <div className="text-gray-200 flex flex-col items-center">
+                    <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                  </div>
+                )}
+              </div>
+              <div className="space-y-3">
+                <label className="inline-flex items-center px-5 py-2.5 bg-gray-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest cursor-pointer hover:bg-black transition-all shadow-xl">
+                    Replace Image
+                    <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                </label>
+                {settings.logoUrl && (
+                    <button 
+                        onClick={() => onUpdate({...settings, logoUrl: null})}
+                        className="block text-[10px] text-red-500 font-black uppercase tracking-widest hover:underline"
+                    >
+                        Delete Logo
+                    </button>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
+              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Business Name</label>
               <input
                 type="text"
                 name="name"
                 value={settings.name}
                 onChange={handleChange}
-                disabled={!isAdmin}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all disabled:bg-gray-50"
+                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-bold text-gray-800 transition-all"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Accent Color (Invoice)</label>
-              <div className="flex gap-2">
-                <input
-                  type="color"
-                  name="accentColor"
-                  value={settings.accentColor}
-                  onChange={handleChange}
-                  disabled={!isAdmin}
-                  className="h-10 w-12 p-1 border border-gray-300 rounded cursor-pointer disabled:cursor-not-allowed"
-                />
-                <input
-                  type="text"
-                  name="accentColor"
-                  value={settings.accentColor}
-                  onChange={handleChange}
-                  disabled={!isAdmin}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 outline-none disabled:bg-gray-50"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-            <input
-              type="text"
-              name="address"
-              value={settings.address}
-              onChange={handleChange}
-              disabled={!isAdmin}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 outline-none disabled:bg-gray-50"
-            />
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input
-                type="email"
-                name="email"
-                value={settings.email}
-                onChange={handleChange}
-                disabled={!isAdmin}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 outline-none disabled:bg-gray-50"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Office Address</label>
               <input
                 type="text"
-                name="phone"
-                value={settings.phone}
+                name="address"
+                value={settings.address}
                 onChange={handleChange}
-                disabled={!isAdmin}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 outline-none disabled:bg-gray-50"
+                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-medium text-gray-800 transition-all"
               />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                <div>
+                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Public Email</label>
+                <input
+                    type="email"
+                    name="email"
+                    value={settings.email}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-medium text-gray-800 transition-all"
+                />
+                </div>
+                <div>
+                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Phone Line</label>
+                <input
+                    type="text"
+                    name="phone"
+                    value={settings.phone}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-medium text-gray-800 transition-all"
+                />
+                </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <hr className="border-gray-100" />
-
-      {/* Invoice Settings Section */}
-      <div>
-        <div className="flex justify-between items-center mb-1">
-            <h2 className="text-xl font-bold text-gray-800">Invoice Settings</h2>
-             {!isAdmin && (
-                <div className="bg-gray-100 text-gray-500 px-2 py-1 rounded text-xs font-medium flex items-center gap-1 border border-gray-200">
-                    <LockIcon className="w-3 h-3" /> Limited Access
-                </div>
-            )}
-        </div>
-        <p className="text-sm text-gray-500 mb-6">Control currency, taxes, and watermarks.</p>
-
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* 3. Global Financial Defaults & Watermark (Accessible) */}
+      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <div className="flex items-center gap-3 mb-8">
+            <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+            </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Currency</label>
+                <h3 className="text-lg font-black text-gray-900 leading-none tracking-tight uppercase text-xs">Finance & Security</h3>
+                <p className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Currency, tax and document protection</p>
+            </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Default Currency</label>
               <select
                 name="currency"
                 value={settings.currency}
                 onChange={handleChange}
-                disabled={!isAdmin}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 outline-none bg-white disabled:bg-gray-50"
+                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-bold text-gray-800 transition-all shadow-sm"
               >
                 {Object.values(Currency).map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -223,114 +220,102 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onUpdate
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Tax Rate (%)</label>
+              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Default Tax (%)</label>
               <input
                 type="number"
                 name="taxRate"
                 value={settings.taxRate}
                 onChange={handleChange}
-                disabled={!isAdmin}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 outline-none disabled:bg-gray-50"
+                step="0.1"
+                min="0"
+                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-bold text-gray-800 transition-all shadow-sm"
               />
             </div>
           </div>
 
-          <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <label className="text-sm font-medium text-gray-900">Invoice Watermark</label>
-              <div className={`relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in ${!isAdmin ? 'opacity-50 pointer-events-none' : ''}`}>
+          <div className="p-6 bg-primary-50/30 rounded-2xl border border-primary-100 space-y-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="text-xs font-black text-gray-900 uppercase tracking-widest">Document Watermark</label>
+                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mt-1">Show "DRAFT" or logo behind text</p>
+              </div>
+              <div className="relative inline-block w-12 h-6 transition duration-200 ease-in">
                 <input 
                     type="checkbox" 
                     name="showWatermark" 
-                    id="toggle" 
+                    id="wm-toggle-settings" 
                     checked={settings.showWatermark}
                     onChange={handleChange}
-                    disabled={!isAdmin}
-                    className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer checked:right-0 checked:border-primary-600 border-gray-300"
-                    style={{ right: settings.showWatermark ? '0' : 'auto', left: settings.showWatermark ? 'auto' : '0' }}
+                    className="sr-only peer"
                 />
-                <label htmlFor="toggle" className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer ${settings.showWatermark ? 'bg-primary-600' : 'bg-gray-300'}`}></label>
+                <label htmlFor="wm-toggle-settings" className="absolute cursor-pointer inset-0 bg-gray-200 rounded-full transition peer-checked:bg-primary-600"></label>
+                <div className="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition transform peer-checked:translate-x-6"></div>
               </div>
             </div>
             
             {settings.showWatermark && (
-              <div className={`space-y-4 mt-4 pt-4 border-t border-gray-200 ${!isAdmin ? 'opacity-50 pointer-events-none' : ''}`}>
-                 <div className="flex gap-6">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                        <input 
-                            type="radio" 
-                            name="watermarkType" 
-                            value="text" 
-                            checked={settings.watermarkType === 'text'} 
-                            onChange={handleChange}
-                            className="w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300"
-                        />
-                        <span className="text-sm text-gray-700 font-medium">Text Watermark</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                        <input 
-                            type="radio" 
-                            name="watermarkType" 
-                            value="image" 
-                            checked={settings.watermarkType === 'image'} 
-                            onChange={handleChange}
-                            className="w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300"
-                        />
-                        <span className="text-sm text-gray-700 font-medium">Image Watermark</span>
-                    </label>
+              <div className="space-y-6 animate-fadeIn pt-4 border-t border-primary-100">
+                 <div className="flex bg-white p-1 rounded-xl border border-primary-100">
+                    <button 
+                        onClick={() => onUpdate({...settings, watermarkType: 'text'})}
+                        className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${settings.watermarkType === 'text' ? 'bg-gray-900 text-white shadow-lg' : 'text-gray-400 hover:text-gray-600'}`}
+                    >
+                        Text Legend
+                    </button>
+                    <button 
+                        onClick={() => onUpdate({...settings, watermarkType: 'image'})}
+                        className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${settings.watermarkType === 'image' ? 'bg-gray-900 text-white shadow-lg' : 'text-gray-400 hover:text-gray-600'}`}
+                    >
+                        Image Overlay
+                    </button>
                  </div>
 
-                 {/* Watermark Opacity Slider */}
                  <div>
-                    <div className="flex justify-between mb-1">
-                        <label className="text-xs font-medium text-gray-500">Opacity</label>
-                        <span className="text-xs text-gray-500">{Math.round(settings.watermarkOpacity * 100)}%</span>
+                    <div className="flex justify-between mb-2">
+                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Visual Strength</label>
+                        <span className="text-[10px] font-black text-primary-600">{Math.round(settings.watermarkOpacity * 100)}%</span>
                     </div>
                     <input 
                         type="range" 
                         min="1" 
-                        max="100" 
+                        max="80" 
                         value={settings.watermarkOpacity * 100} 
                         onChange={handleOpacityChange}
-                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary-600"
+                        className="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer accent-primary-600"
                     />
                  </div>
 
                 {settings.watermarkType === 'text' ? (
                   <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">Watermark Text</label>
+                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Overlay Text</label>
                     <input
                       type="text"
                       name="watermarkText"
                       value={settings.watermarkText}
                       onChange={handleChange}
-                      placeholder="e.g. DRAFT, PAID"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 outline-none"
+                      placeholder="e.g. PAID, COPY, DRAFT"
+                      className="w-full px-4 py-2.5 bg-white border border-gray-100 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-black text-sm uppercase tracking-widest"
                     />
                   </div>
                 ) : (
                    <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-2">Watermark Image</label>
-                    <div className="flex items-center gap-4">
+                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3 ml-1">Overlay Asset</label>
+                    <div className="flex items-center gap-5">
                       {settings.watermarkImageUrl ? (
-                        <div className="relative group">
-                             <div className="h-20 w-20 border rounded-lg p-2 bg-white flex items-center justify-center overflow-hidden">
-                                <img src={settings.watermarkImageUrl} alt="Watermark" className="max-h-full max-w-full object-contain" />
+                        <div className="relative">
+                             <div className="h-16 w-16 bg-white border border-primary-100 rounded-2xl p-2 flex items-center justify-center overflow-hidden shadow-sm">
+                                <img src={settings.watermarkImageUrl} alt="Watermark" className="max-h-full max-w-full object-contain grayscale opacity-50" />
                              </div>
                              <button 
                                 onClick={() => onUpdate({...settings, watermarkImageUrl: null})}
-                                className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1 hover:bg-red-200 shadow-sm"
-                                title="Remove Image"
+                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg border-2 border-white hover:scale-110 transition-transform"
                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                              </button>
                         </div>
                       ) : (
-                         <label className="flex flex-col items-center justify-center w-full h-20 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
-                            <div className="flex flex-col items-center justify-center pt-2 pb-2">
-                                <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                                <p className="text-xs text-gray-500 mt-1">Click to upload</p>
-                            </div>
+                         <label className="flex flex-col items-center justify-center w-full h-16 bg-white border-2 border-primary-100 border-dashed rounded-2xl cursor-pointer hover:bg-primary-50/50 transition-colors">
+                            <span className="text-[9px] font-black text-primary-400 uppercase tracking-widest">Select Watermark Image</span>
                             <input type="file" className="hidden" accept="image/*" onChange={handleWatermarkUpload} />
                         </label>
                       )}
@@ -341,18 +326,22 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onUpdate
             )}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Admin Section: User Management */}
+      {/* 4. Team Access (Admin Only) */}
       {isAdmin && (
-        <>
-          <hr className="border-gray-100" />
-          <div>
-            <h2 className="text-xl font-bold text-gray-800 mb-1">User Management</h2>
-            <p className="text-sm text-gray-500 mb-6">Create and manage admin and standard users.</p>
-            <UserManagement />
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 overflow-hidden">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            </div>
+            <div>
+                <h3 className="text-lg font-black text-gray-900 leading-none tracking-tight uppercase text-xs">Team Access</h3>
+                <p className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Manage Multi-user permissions</p>
+            </div>
           </div>
-        </>
+          <UserManagement />
+        </section>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+
 import { CompanySettings, InvoiceData, Currency } from './types';
 
 export const THEME_COLORS: Record<string, Record<number, string>> = {
@@ -121,5 +122,6 @@ export const CURRENCY_SYMBOLS: Record<Currency, string> = {
   [Currency.INR]: '₹',
   [Currency.CAD]: 'C$',
   [Currency.AUD]: 'A$',
-  [Currency.JPY]: '¥'
+  [Currency.JPY]: '¥',
+  [Currency.GHS]: 'GH₵'
 };

@@ -1,3 +1,4 @@
+
 export enum Currency {
   USD = 'USD',
   EUR = 'EUR',
@@ -5,7 +6,8 @@ export enum Currency {
   INR = 'INR',
   CAD = 'CAD',
   AUD = 'AUD',
-  JPY = 'JPY'
+  JPY = 'JPY',
+  GHS = 'GHS'
 }
 
 export enum UserRole {
